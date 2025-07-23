@@ -3,9 +3,11 @@ package com.example;
 public class UserSession {
     
     boolean isFinished;
+    String sessionType;
 
-    public UserSession(){
+    public UserSession(String sessionType){
         this.isFinished = false;
+        this.sessionType = sessionType;
     }
 
     public void endSession(){
@@ -14,5 +16,13 @@ public class UserSession {
 
     public boolean getSessionStatus(){
         return isFinished;
+    }
+
+    public String getSessionType(){
+        return sessionType;
+    }
+
+    public void changeSessionType(String newType){
+        sessionType = newType;
     }
 }
