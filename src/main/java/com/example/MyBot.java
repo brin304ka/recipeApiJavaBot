@@ -7,6 +7,8 @@ import java.util.Map;
 
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
+import org.telegram.telegrambots.meta.api.objects.InputFile;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
@@ -18,16 +20,16 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 public class MyBot extends TelegramLongPollingBot {
 
     private final Map<Long, UserSession> sessions = new HashMap<>();
-    private String language = "ru";
+    String language = "en";
 
     @Override
     public String getBotUsername() {
-        return "@recipesForMumbot";
+        return "";
     }
 
     @Override
     public String getBotToken() {
-        return "7605976168:AAFs63sOkXcvMeHDrJWaNS3We7xp1pmQWyk";
+        return "";
     }
 
     @Override
@@ -72,6 +74,7 @@ public class MyBot extends TelegramLongPollingBot {
                         sendMessage(id, "Nothing found for this request. Try another one");
                     }
                     session.endSession();
+
                     return;
                 }
 
@@ -81,7 +84,7 @@ public class MyBot extends TelegramLongPollingBot {
                                 "Hi! I'm recipe bot. Let's choose what we are going to cook today!");
                         break;
                     case "Get random recipe":
-                        responce = recipe.getRecipeText("https://www.themealdb.com/api/json/v1/1/random.php");
+                        sendRecipe("https://www.themealdb.com/api/json/v1/1/random.php", id);
                         break;
                     case "Find recipe by title":
                         session = new UserSession("titleSession");
@@ -104,7 +107,7 @@ public class MyBot extends TelegramLongPollingBot {
                         sendMessageWithButtons(id, "Choose language", languages);
                         break;
                     default:
-                        responce = "I don't understand this command. Try something another";
+                        sendMessage(id, "I don't understand this command. Try something another");
                         break;
                 }
 
@@ -112,17 +115,12 @@ public class MyBot extends TelegramLongPollingBot {
                 e.printStackTrace();
             }
 
-            try {
-                sendMessage(id, responce);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+            
         } else if (update.hasCallbackQuery()) {
 
             String callbackData = update.getCallbackQuery().getData();
             long chatId = update.getCallbackQuery().getMessage().getChatId();
             Recipe recipe = new Recipe();
-            String responce = null;
             ArrayList<String> categories = new ArrayList<>();
             String queryType = "recipe";
 
@@ -152,17 +150,10 @@ public class MyBot extends TelegramLongPollingBot {
 
             if (queryType == "recipe") {
                 try {
-                    responce = recipe.getRecipeText(
-                            "https://www.themealdb.com/api/json/v1/1/search.php?s=" + callbackData.replace(" ", "_"));
+                    sendRecipe("https://www.themealdb.com/api/json/v1/1/search.php?s=" + callbackData.replace(" ", "_"), chatId);
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
-            }
-
-            try {
-                sendMessage(chatId, responce);
-            } catch (Exception e) {
-                e.printStackTrace();
             }
 
             if (queryType == "language") {
@@ -170,7 +161,7 @@ public class MyBot extends TelegramLongPollingBot {
                     case "Russian":
                         language = "ru";
                         try {
-                            sendMessage(chatId, "Язык рецептов изменён на Русский");
+                            sendMessage(chatId, "Recipe language changed to Russian");
                         } catch (Exception e) {
                             e.printStackTrace();
                         }
@@ -194,19 +185,25 @@ public class MyBot extends TelegramLongPollingBot {
     private void sendMessage(long id, String message) throws Exception {
         if(language == "ru"){
             Translate translate = new Translate();
-            message = translate.translateLongText(message, "en", "ru");
+            try {
+                message = translate.translateLongText(message, "en", "ru");
+            } catch (RuntimeException e) {
+                language = "en";
+                sendMessage(id, "Русский язык на данный момент не доступен");
+                return;
+            }
+            
         }
         int maxLength = 4096;
 
+
         if (message.length() > maxLength) {
-            // Разделяем сообщение на части
             int start = 0;
             while (start < message.length()) {
                 int end = Math.min(start + maxLength, message.length());
                 String part = message.substring(start, end);
-                // Отправляем каждую часть
                 SendMessage sendMessage = new SendMessage();
-                sendMessage.setChatId(id);
+                sendMessage.setChatId(String.valueOf(id));
                 sendMessage.setText(part);
                 try {
                     execute(sendMessage);
@@ -216,9 +213,8 @@ public class MyBot extends TelegramLongPollingBot {
                 start += maxLength;
             }
         } else {
-            // Отправляем сообщение целиком
             SendMessage sendMessage = new SendMessage();
-            sendMessage.setChatId(id);
+            sendMessage.setChatId(String.valueOf(id));
             sendMessage.setText(message);
             try {
                 execute(sendMessage);
@@ -229,6 +225,15 @@ public class MyBot extends TelegramLongPollingBot {
     }
 
     private void sendMessageWithKeyboard(long chatId, String text) throws Exception {
+        if(language == "ru"){
+            Translate translate = new Translate();
+            try {
+                text = translate.translateLongText(text, "en", "ru");
+            } catch (RuntimeException e) {
+                language = "en";
+                sendMessage(chatId, "Русский язык на данный момент не доступен");
+            }
+        }
         SendMessage message = new SendMessage();
         message.setChatId(String.valueOf(chatId));
         message.setText(text);
@@ -268,6 +273,15 @@ public class MyBot extends TelegramLongPollingBot {
     }
 
     private void sendMessageWithButtons(long chatId, String text, ArrayList<String> titles) throws Exception {
+        if(language == "ru"){
+            Translate translate = new Translate();
+            try {
+                text = translate.translateLongText(text, "en", "ru");
+            } catch (RuntimeException e) {
+                language = "en";
+                sendMessage(chatId, "Русский язык на данный момент не доступен");
+            }
+        }
         SendMessage message = new SendMessage();
         message.setChatId(String.valueOf(chatId));
         message.setText(text);
@@ -277,12 +291,15 @@ public class MyBot extends TelegramLongPollingBot {
         List<List<InlineKeyboardButton>> rowsInline = new ArrayList<>();
 
         for (String title : titles) {
-            List<InlineKeyboardButton> rowInline = new ArrayList<>();
-            InlineKeyboardButton button = new InlineKeyboardButton();
-            button.setText(title);
-            button.setCallbackData(title);
-            rowInline.add(button);
-            rowsInline.add(rowInline);
+            if(title.length() < 64){
+                List<InlineKeyboardButton> rowInline = new ArrayList<>();
+                InlineKeyboardButton button = new InlineKeyboardButton();
+                button.setText(title);
+                button.setCallbackData(title);
+                rowInline.add(button);
+                rowsInline.add(rowInline);
+            }
+            
         }
 
         markupInline.setKeyboard(rowsInline);
@@ -294,5 +311,32 @@ public class MyBot extends TelegramLongPollingBot {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        
+    }
+
+    public void sendPhotoByUrl(long chatId, String photoUrl, String text) throws Exception {
+        SendPhoto sendPhoto = new SendPhoto();
+        sendPhoto.setChatId(String.valueOf(chatId));
+        try {
+            sendPhoto.setPhoto(new InputFile(photoUrl));
+        } catch (Exception e) {
+            sendMessage(chatId, "Couldn't load a photo");
+        }
+        
+        sendMessage(chatId, text);
+        try {
+            execute(sendPhoto);
+        } catch (TelegramApiException e) {
+            e.printStackTrace();
+        }
+
+       
+    }
+
+    public void sendRecipe(String URL, long id) throws Exception{
+        Recipe recipe = new Recipe();
+        String responce =  recipe.getRecipeText(URL);
+
+        sendPhotoByUrl(id, recipe.getPhotoURL(), responce);
     }
 }

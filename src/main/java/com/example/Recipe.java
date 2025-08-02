@@ -30,39 +30,48 @@ public class Recipe {
     public String getRecipeText(String url) throws Exception{
         ApiController apiController = new ApiController();
         JSONObject object = apiController.getJSON(url);
-        Recipe recipe = new Recipe();
-        recipe.setTitle(object.getString("strMeal"));
-        recipe.setCategory(object.getString("strCategory"));
 
-        String ingredients ="";
+        title = object.getString("strMeal");
+        category = object.getString("strCategory");
+
+        String ingredients2 ="";
         int a = 1;
-        while(!(object.getString("strIngredient" + a).equalsIgnoreCase(""))){
-            ingredients = ingredients + (object.getString("strIngredient" + a) + ": " +  object.getString("strMeasure" + a) + "\n");
+        boolean status = true;
+        while(status){
+            ingredients2 = ingredients2 + (object.getString("strIngredient" + a) + ": " +  object.getString("strMeasure" + a) + "\n");
             a++;
             if(a>20){
                 break;
             }
+            try {
+                status = !(object.getString("strIngredient" + a) == null) && !(object.getString("strIngredient" + a).equalsIgnoreCase(""));
+            } catch (JSONException e) {
+                status =false;
+            }
+            
         }
-        recipe.setIngredients(ingredients);
+        ingredients  = ingredients2;
         
-        recipe.setInstruction(object.getString("strInstructions"));
+        instruction = object.getString("strInstructions");
 
-        recipe.setPhotoURL(object.getString("strMealThumb"));
-        return recipe.getTitle() + "\n \n" + "Категория: " + recipe.getCategory() + "\n \n" + recipe.getIngredients() + "\n \n" + recipe.getInstruction();
+        try {
+            photoURL = object.getString("strMealThumb");
+        } catch (Exception e) {
+            System.out.println(title);
+        }
+        
+        return title + "\n \n" + "Category: " + category + "\n \n" + ingredients + "\n \n" + instruction;
     }
 
     public ArrayList<Recipe> getMultiplyRecipe(String url1) throws Exception{
         ArrayList<Recipe> recipeList = new ArrayList<>();
         try {
-            // Создаем соединение
             URL url = new URL(url1);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
-            // Проверяем статус ответа
             int responseCode = conn.getResponseCode();
             if (responseCode == HttpURLConnection.HTTP_OK) {
-                // Читаем ответ
                 BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 String inputLine;
                 StringBuilder responseContent = new StringBuilder();
@@ -72,10 +81,8 @@ public class Recipe {
                 }
                 in.close();
 
-                // Парсим JSON
                 JSONObject jsonObject = new JSONObject(responseContent.toString());
 
-                // Получаем массив "meals"
                 JSONArray mealsArray = jsonObject.optJSONArray("meals");
 
                 if (mealsArray != null) {
@@ -88,11 +95,17 @@ public class Recipe {
 
                             String ingredients ="";
                             int a = 1;
-                            while(!(object.getString("strIngredient" + a) == null) && !(object.getString("strIngredient" + a).equalsIgnoreCase(""))){
+                            boolean status = false;
+                            while(status){
                                 ingredients = ingredients + (object.getString("strIngredient" + a) + ": " +  object.getString("strMeasure" + a) + "\n");
                                 a++;
                                 if(a>20){
                                     break;
+                                }
+                                try {
+                                    status = !(object.getString("strIngredient" + a) == null) && !(object.getString("strIngredient" + a).equalsIgnoreCase(""));
+                                } catch (JSONException e) {
+                                    status = false;
                                 }
                             }
                             recipe.setIngredients(ingredients);
@@ -100,17 +113,15 @@ public class Recipe {
                             recipe.setInstruction(object.getString("strInstructions"));
 
                             recipe.setPhotoURL(object.getString("strMealThumb"));
-                            System.out.println(recipe.getTitle() + "\n \n" + "Категория: " + recipe.getCategory() + "\n \n" + recipe.getIngredients() + "\n \n" + recipe.getInstruction());
                             recipeList.add(recipe);
                         } catch (JSONException e) {
-                            System.out.println("вылезл нулл в рецепте");
+
                         }
                     }
                 } else {
                     return null;
                 }
             } else {
-                System.out.println("Ошибка при выполнении запроса. Код ответа: " + responseCode);
                 return null;
             }
 
@@ -124,15 +135,12 @@ public class Recipe {
     public ArrayList<String> getRecipeTitles(String url1){
         ArrayList<String> recipeTitles = new ArrayList<>();
         try {
-            // Создаем соединение
             URL url = new URL(url1);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
-            // Проверяем статус ответа
             int responseCode = conn.getResponseCode();
             if (responseCode == HttpURLConnection.HTTP_OK) {
-                // Читаем ответ
                 BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 String inputLine;
                 StringBuilder responseContent = new StringBuilder();
@@ -142,10 +150,8 @@ public class Recipe {
                 }
                 in.close();
 
-                // Парсим JSON
                 JSONObject jsonObject = new JSONObject(responseContent.toString());
 
-                // Получаем массив "meals"
                 JSONArray mealsArray = jsonObject.optJSONArray("meals");
 
                 if (mealsArray != null) {
@@ -158,7 +164,6 @@ public class Recipe {
                     return null;
                 }
             } else {
-                System.out.println("Ошибка при выполнении запроса. Код ответа: " + responseCode);
                 return null;
             }
 
@@ -166,22 +171,19 @@ public class Recipe {
             e.printStackTrace();
             return null;
         }
-        System.out.println(recipeTitles);
         return recipeTitles;
     }
 
     public ArrayList<String> getCategories() throws Exception{
         ArrayList<String> categories = new ArrayList<>();
         try {
-            // Создаем соединение
             URL url = new URL("https://www.themealdb.com/api/json/v1/1/list.php?c=list");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
-            // Проверяем статус ответа
+
             int responseCode = conn.getResponseCode();
             if (responseCode == HttpURLConnection.HTTP_OK) {
-                // Читаем ответ
                 BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 String inputLine;
                 StringBuilder responseContent = new StringBuilder();
@@ -191,10 +193,9 @@ public class Recipe {
                 }
                 in.close();
 
-                // Парсим JSON
+
                 JSONObject jsonObject = new JSONObject(responseContent.toString());
 
-                // Получаем массив "meals"
                 JSONArray mealsArray = jsonObject.optJSONArray("meals");
 
                 if (mealsArray != null) {
@@ -207,7 +208,6 @@ public class Recipe {
                     return null;
                 }
             } else {
-                System.out.println("Ошибка при выполнении запроса. Код ответа: " + responseCode);
                 return null;
             }
 
@@ -215,7 +215,6 @@ public class Recipe {
             e.printStackTrace();
             return null;
         }
-        System.out.println(categories);
         return categories;
     }
 }
